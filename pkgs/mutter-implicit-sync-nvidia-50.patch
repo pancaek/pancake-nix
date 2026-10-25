@@ -1,0 +1,112 @@
+--- a/src/backends/meta-screen-cast-stream-src.c	2026-10-24 09:48:08.601223403 -0300
++++ b/src/backends/meta-screen-cast-stream-src.c	2026-10-24 09:48:24.904405361 -0300
+@@ -133,6 +133,7 @@
+ 
+   gboolean uses_dma_bufs;
+   GHashTable *dmabuf_handles;
++  gboolean implicit_sync_unreliable;
+ 
+   /* Keys: File descriptors
+    * Values: MetaDrmTimeline object pointers
+@@ -770,7 +771,11 @@
+   return SPA_ROUND_UP_N (priv->video_format.size.width * bpp, 4);
+ }
+ 
+-static void
++/* Returns TRUE if the buffer is explicitly synchronized, that is if it carries
++ * SPA_META_SyncTimeline and the consumer waits on the fence set here. Returns
++ * FALSE if the consumer relies on implicit synchronization.
++ */
++static gboolean
+ maybe_set_sync_points (MetaScreenCastStreamSrc *src,
+                        struct spa_buffer       *spa_buffer)
+ {
+@@ -798,9 +803,9 @@
+                                              sizeof (*sync_timeline));
+ 
+   if (!sync_timeline)
+-    return;
++    return FALSE;
+ 
+-  g_return_if_fail (spa_buffer->n_datas >= SYNCOBJ_MINIMUM_N_DATAS);
++  g_return_val_if_fail (spa_buffer->n_datas >= SYNCOBJ_MINIMUM_N_DATAS, TRUE);
+ 
+   acquire_fd = syncobj_data_from_buffer (spa_buffer, DATA_OFFSET_ACQUIRE)->fd;
+   timeline = g_hash_table_lookup (priv->timelines,
+@@ -819,6 +824,10 @@
+       g_warning_once ("meta_drm_timeline_set_sync_point failed: %s",
+                       local_error->message);
+     }
++
++  return TRUE;
++#else
++  return FALSE;
+ #endif /* HAVE_NATIVE_BACKEND */
+ }
+ 
+@@ -868,7 +877,11 @@
+                                                                   error);
+ 
+       if (result)
+-        maybe_set_sync_points (src, spa_buffer);
++        {
++          if (!maybe_set_sync_points (src, spa_buffer) &&
++              priv->implicit_sync_unreliable)
++            cogl_framebuffer_finish (dmabuf_fbo);
++        }
+ 
+       return result;
+     }
+@@ -1804,6 +1817,36 @@
+ }
+ 
+ static gboolean
++is_implicit_sync_unreliable (MetaScreenCastStreamSrc *src)
++{
++#ifdef HAVE_NATIVE_BACKEND
++  MetaScreenCastStream *stream = meta_screen_cast_stream_src_get_stream (src);
++  MetaScreenCastSession *session =
++    meta_screen_cast_stream_get_session (stream);
++  MetaScreenCast *screen_cast =
++    meta_screen_cast_session_get_screen_cast (session);
++  MetaBackend *backend = meta_screen_cast_get_backend (screen_cast);
++  MetaEgl *egl = meta_backend_get_egl (backend);
++  ClutterBackend *clutter_backend = meta_backend_get_clutter_backend (backend);
++  CoglContext *cogl_context =
++    clutter_backend_get_cogl_context (clutter_backend);
++  CoglRenderer *cogl_renderer = cogl_context_get_renderer (cogl_context);
++  CoglRendererEGL *cogl_renderer_egl = cogl_renderer_get_winsys_data (cogl_renderer);
++  const char *egl_vendor;
++
++  egl_vendor = meta_egl_query_string (egl, cogl_renderer_egl->edpy, EGL_VENDOR);
++
++  /* The NVIDIA driver doesn't attach fences to the dma-bufs it renders to,
++   * so consumers relying on implicit synchronization may read a stream
++   * buffer before the GPU has finished writing it.
++   */
++  return g_strcmp0 (egl_vendor, "NVIDIA") == 0;
++#else
++  return FALSE;
++#endif /* HAVE_NATIVE_BACKEND */
++}
++
++static gboolean
+ did_video_format_changed_for_log (MetaScreenCastStreamSrc   *src,
+                                   struct spa_video_info_raw *video_format)
+ {
+@@ -2621,6 +2664,15 @@
+                         &core_events,
+                         src);
+ 
++  priv->implicit_sync_unreliable = is_implicit_sync_unreliable (src);
++  if (priv->implicit_sync_unreliable)
++    {
++      meta_topic (META_DEBUG_SCREEN_CAST,
++                  "Implicit sync is unreliable, will wait for rendering to "
++                  "complete before queuing dma-buf buffers without explicit "
++                  "sync");
++    }
++
+   priv->pipewire_stream = create_pipewire_stream (src, error);
+   if (!priv->pipewire_stream)
+     return FALSE;

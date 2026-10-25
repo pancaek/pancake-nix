@@ -75,13 +75,8 @@ in
     );
   });
 
-  # r2modman = prev.r2modman.overrideAttrs (old: {
-  #   # Hide update banner
-  #   preBuild = ''
-  #     substituteInPlace src/pages/Manager.vue \
-  #       --replace-fail "<div class='notification is-warning' v-if=\"portableUpdateAvailable\">" \
-  #          "<div style='display: none;'>"
-  #   '';
+  mutter = prev.mutter.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [ ./mutter-implicit-sync-nvidia-50.patch ];
+  });
 
-  # });
 }
