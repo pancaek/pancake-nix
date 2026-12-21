@@ -89,6 +89,7 @@
       })
       unstable.r2modman
       signal-desktop
+      plex-desktop
       # protonplus
       fadein
       # open-scq30
@@ -117,7 +118,6 @@
   # Allow unfree packages
   nixpkgs.config = {
     allowUnfree = true;
-    allowAliases = false;
   };
 
   # This value determines the NixOS release from which the default

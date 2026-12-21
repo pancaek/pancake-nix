@@ -18,7 +18,6 @@ in
   config = lib.mkIf cfg.enable {
     boot = {
       plymouth.enable = true;
-      initrd.verbose = false;
       kernelParams = [
         "quiet"
         "splash"

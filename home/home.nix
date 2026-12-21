@@ -21,7 +21,7 @@
     fastfetch
     (wrapApp {
       pkg = vesktop;
-      flags = "--add-flags '--ozone-platform=x11 --disable-gpu'";
+      # flags = "--add-flags '--ozone-platform=x11 --disable-gpu'";
     })
     gh
     reaper
