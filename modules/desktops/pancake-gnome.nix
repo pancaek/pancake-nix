@@ -85,7 +85,7 @@ in
         primary-input-on-lockscreen
         privacy-indicators-accent-color
         bluetooth-battery-meter
-        better-ibus
+        # better-ibus
         adw-gtk3-colorizer
       ])
       ++

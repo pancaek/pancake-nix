@@ -75,8 +75,8 @@ in
     );
   });
 
-  mutter = prev.mutter.overrideAttrs (old: {
-    patches = (old.patches or [ ]) ++ [ ./mutter-implicit-sync-nvidia-50.patch ];
-  });
+  # mutter = prev.mutter.overrideAttrs (old: {
+  #   patches = (old.patches or [ ]) ++ [ ./mutter-implicit-sync-nvidia-50.patch ];
+  # });
 
 }
