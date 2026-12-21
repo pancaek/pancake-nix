@@ -46,34 +46,7 @@
     [
       qmk
       cameractrls-gtk4
-      (wrapApp {
-        pkg = (
-          unstable.element-desktop.overrideAttrs (old: {
-            desktopItems = [
-              (makeDesktopItem {
-                name = "element-desktop";
-                exec = "element-desktop %u";
-                icon = "element";
-                desktopName = "Element";
-                genericName = "Matrix Client";
-                comment = old.meta.description;
-                categories = [
-                  "Network"
-                  "InstantMessaging"
-                  "Chat"
-                ];
-                startupWMClass = "element";
-                mimeTypes = [
-                  "x-scheme-handler/element"
-                  "x-scheme-handler/io.element.desktop"
-                ];
-              })
-            ];
-
-          })
-        );
-        # flags = "--add-flags --wayland-text-input-version=3";
-      })
+      element-desktop
       (wrapApp {
         pkg = foliate;
         flags = "--set WEBKIT_DISABLE_DMABUF_RENDERER=1";

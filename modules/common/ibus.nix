@@ -37,10 +37,14 @@ in
 
     home-manager.sharedModules =
       let
+        # condition is broken
         usesMozc = (lib.packageInList "mozc" cfg.engines) || (lib.packageInList "mozc-ut" cfg.engines);
       in
-      lib.mkIf usesMozc [
-        { xdg.configFile."mozc/ibus_config.textproto".source = ../../home/mozc/ibus_config.textproto; }
+      # lib.mkIf usesMozc
+      [
+        {
+          xdg.configFile."mozc/ibus_config.textproto".source = ../../home/mozc/ibus_config.textproto;
+        }
       ];
   };
 }
